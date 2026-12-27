@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agacja: products built end to end</title>
+<meta name="description" content="agacja builds products end to end. Three pieces of backend code in Rust, Go and Solidity.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext x='3' y='13' font-family='monospace' font-size='17' font-weight='700' fill='%230b57d0'%3Ea%3C/text%3E%3C/svg%3E">
+<style>
+:root { color-scheme: light dark; --bg: #fff; --ink: #16181d; --soft: #5c6270; --line: #d9dce3; --code: #f5f6f8; --blue: #0b57d0; --wash: #eaf1fd; --mark: #fff1c2; --red: #c5221f; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111317; --ink: #e7e9ee; --soft: #9aa1af; --line: #2d323b; --code: #191c22; --blue: #8ab4f8; --wash: #1b2537; --mark: #4a3f14; --red: #f28b82; } }
+body { margin: 0 auto; max-width: 910px; padding: 72px 20px 96px; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, p { margin: 0; }
+h1 { font: 700 30px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+h2 { font-size: 21px; line-height: 1.3; margin-bottom: 4px; }
+a, summary { color: var(--blue); }
+a { text-underline-offset: 3px; }
+p { max-width: 62ch; }
+p + p { margin-top: 10px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 14px; }
+nav { display: flex; gap: 20px; }
+dl + p { margin-top: 24px; }
+ol { margin: 12px 0 0; padding-left: 1.4em; }
+li { padding: 1px 0; }
+section { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); }
+small { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--soft); margin-left: 8px; }
+pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.file { max-width: none; margin: 22px 0 6px; font-size: 14px; color: var(--soft); }
+.file b { overflow-wrap: anywhere; font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink); margin-right: 8px; }
+details { margin-top: 12px; }
+summary + .file { margin-top: 14px; }
+summary small { white-space: nowrap; }
+mark { background: var(--mark); color: inherit; padding: 1px 4px; border-radius: 3px; }
+pre mark { padding: 2px 4px; margin: 0 -4px; }
+pre { margin: 0 0 16px; padding: 16px; overflow-x: auto; background: var(--code); border-radius: 4px; font-size: 12.5px; line-height: 1.6; tab-size: 4; }
+pre i, pre em { color: var(--soft); font-style: normal; }
+pre em { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: inline-block; max-width: 100%; white-space: pre-wrap; }
+pre b { color: var(--blue); font-weight: 400; }
+code { font-size: .9em; }
+summary { cursor: pointer; width: fit-content; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 12px 0 0; max-width: 730px; }
+dt { color: var(--soft); }
+dd { margin: 0; }
+@media (max-width: 560px) { dl { display: block; } dd + dt { margin-top: 8px; } }
+table { border-collapse: collapse; margin: 14px 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 0 5px 14px; text-align: right; font-weight: 400; border-top: 1px solid var(--line); }
+thead th { border-top: 0; color: var(--soft); }
+th:first-child { text-align: left; padding-left: 0; }
+.own th, .own td { color: var(--blue); font-weight: 600; }
+.how { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 18px; }
+.how > div { flex: 1 1 300px; }
+.how > .figures { flex: 0 1 380px; }
+figure { margin: 0; }
+figure + figure { margin-top: 28px; }
+figcaption { margin-top: 10px; font-size: 14px; color: var(--soft); }
+svg { display: block; max-width: 100%; height: auto; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+svg rect { stroke: var(--soft); stroke-width: 1; }
+svg .on { stroke: var(--blue); stroke-width: 1.5; fill: var(--wash); }
+svg .no { stroke: var(--red); }
+svg text { stroke: none; fill: var(--ink); font-size: 14px; text-anchor: middle; }
+svg .s { fill: var(--soft); font-size: 13px; }
+svg .l { text-anchor: start; }
+svg .e { text-anchor: end; }
+svg .grid { stroke: var(--soft); stroke-width: 1; }
+svg .ref { stroke: var(--soft); stroke-dasharray: 5 5; stroke-linecap: butt; }
+svg .data { stroke: var(--blue); stroke-width: 2; }
+svg .dot { stroke: none; fill: var(--blue); }
+</style>
+</head>
+<body>
+<header>
+<div class="top">
+<h1>agacja</h1>
+<nav><a href="https://github.com/agacja">GitHub</a> <a href="https://x.com/Agacja2">X</a></nav>
+</div>
+<p>I build products end to end, and I’m all about optimising them: I find what makes them slow or expensive, and fix it.</p>
+<p>I’ve made other products too. Some are on my GitHub, some are private. These two are the ones I picked to show:</p>
+<dl>
+<dt><a href="https://astradia.xyz">Astradia</a></dt><dd>A lifestyle app plus a live trading platform and execution bot. Rust, Go, PostgreSQL, Redis, React.</dd>
+<dt><a href="https://www.epsilon.exchange">Epsilon</a></dt><dd>Searches many markets for the best price when exchanging digital currencies. Go, PostgreSQL, Solidity.</dd>
+</dl>
+<p>And three pieces of their backend code, copied straight from the repos: whole functions, nothing cut out. The <mark>marked</mark> lines carry the idea.</p>
+<ol>
+<li><a href="#sweep">Account sweep</a>: 800 accounts checked in about a second instead of 4 minutes <small>Rust and EVM assembly</small></li>
+<li><a href="#batch">Gas-fair batch</a>: one greedy market can’t cost all the others their answers <small>Solidity and assembly</small></li>
+<li><a href="#solver">Split solver</a>: finds the best of 12,910 possible splits 98.5% of the time, in under 2 ms <small>Go</small></li>
+</ol>
+</header>
+
+<section id="sweep">
+<h2>Account sweep <small>Rust and EVM assembly · <a href="https://astradia.xyz">Astradia</a></small></h2>
+<dl><dt>Optimises</dt><dd>Finding out which of up to 800 trading accounts have changed.</dd><dt>Without it</dt><dd>The exchange’s own interface takes three requests to read one account. At its limit, 800 accounts take 4 minutes.</dd><dt>With it</dt><dd>One request for all of them, answered in about a second. Accounts that hold other positions than before are read before the rest. This runs in the live bot.</dd></dl>
+<details>
+<summary>Code: the assembly program and the Rust around it <small>126 lines</small></summary>
+<p class="file"><b>server-rust/src/sweep.rs</b> The program sent along with every request: 130 bytes of machine code, written by hand.</p>
+<pre tabindex="0"><i>/// A program for the chain's machine. Behind each line is the stack it leaves,</i>
+<i>/// the top last: `to` is where the next answer goes, `from` where the next</i>
+<i>/// question is.</i>
+#[rustfmt::skip]
+<b>const</b> PROGRAM: [u8; LENGTH] = {
+    <b>use</b> op::*;
+    [
+        <i>// The first word it gives back is the time.</i>
+        TIMESTAMP, PUSH2, 1, 0, MSTORE,                        <i>// -</i>
+        PUSH2, 1, 32, PUSH1, LENGTH <b>as</b> u8,                     <i>// to from</i>
+        JUMPDEST,                                              <i>// to from         &lt;- NEXT</i>
+        CODESIZE, DUP2, LT, ISZERO, PUSH1, DONE, JUMPI,        <i>// to from</i>
+        <i>// The number goes into the first word of memory, the account into the</i>
+        <i>// second, what is asked into the third.</i>
+        PUSH1, 2, DUP2, PUSH1, 1, ADD, PUSH1, 30, CODECOPY,    <i>// to from</i>
+        PUSH1, 20, DUP2, PUSH1, 3, ADD, PUSH1, 44, CODECOPY,   <i>// to from</i>
+        PUSH1, 1, DUP2, PUSH1, 95, CODECOPY, PUSH1, 64, MLOAD, <i>// to from what</i>
+        <i>// Each kind of read is a contract of its own, at 0x800 + what. It is</i>
+        <i>// sent the first two words, and four come back into the fifth to the</i>
+        <i>// eighth. One that fails burns all the work it is given, so it gets</i>
+        <i>// 15,000 units, hardly more than it needs.</i>
+        PUSH1, 128, PUSH1, 128, PUSH1, 64, PUSH1, 0,           <i>// to from what 128 128 64 0</i>
+        <mark>DUP5, PUSH2, 8, 0, OR, PUSH2, 0x3a, 0x98, STATICCALL,  <i>// to from what ok</i></mark>
+        <i>// Where no contract is, a call succeeds and says nothing.</i>
+        RETURNDATASIZE, MUL, ISZERO, PUSH1, 0, SUB,            <i>// to from what none: every bit, or 0</i>
+        <i>// The four numbers have 64 bits each: side by side they are one word.</i>
+        PUSH1, 128, MLOAD, PUSH1, 192, SHL,                    <i>// to from what none 1st</i>
+        PUSH1, 160, MLOAD, PUSH1, 192, SHL, PUSH1, 64, SHR, OR,  <i>// ... 1st|2nd</i>
+        PUSH1, 192, MLOAD, PUSH1, 192, SHL, PUSH1, 128, SHR, OR, <i>// ... 1st|2nd|3rd</i>
+        PUSH1, 224, MLOAD, PUSH1, 192, SHL, PUSH1, 192, SHR, OR, <i>// ... 1st|2nd|3rd|4th</i>
+        OR,                                                    <i>// to from what answer</i>
+        DUP4, MSTORE, POP,                                     <i>// to from</i>
+        PUSH1, QUESTION <b>as</b> u8, ADD, SWAP1, PUSH1, 32, ADD, SWAP1, <i>// to from, both one further</i>
+        PUSH1, NEXT, JUMP,
+        JUMPDEST,                                              <i>// to from         &lt;- DONE</i>
+        POP, PUSH2, 1, 0, SWAP1, SUB, PUSH2, 1, 0,             <i>// length start</i>
+        <i>// This is sent as the code of a new contract, so what it returned would</i>
+        <i>// be the contract, 24,576 bytes at most. The reason it gives for</i>
+        <i>// failing has no such limit.</i>
+        <mark>REVERT,</mark>
+    ]
+};
+<b>const</b> LENGTH: usize = 130;
+<b>const</b> NEXT: u8 = 10;
+<b>const</b> DONE: u8 = 119;
+<b>const</b> _: () = assert!(PROGRAM[NEXT <b>as</b> usize] == op::JUMPDEST);
+<b>const</b> _: () = assert!(PROGRAM[DONE <b>as</b> usize] == op::JUMPDEST);</pre>
+<p class="file"><b>server-rust/src/sweep.rs</b> What the exchange says an account has, held against what the bot remembers.</p>
+<pre tabindex="0"><i>/// What an account has, in millionths of a dollar.</i>
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+<b>struct</b> Totals {
+    value: u64,
+    <i>/// What its positions are worth, longs and shorts alike.</i>
+    positions: u64,
+    cash: u64,
+}
+<b>impl</b> Totals {
+    <i>/// An account's answers of all venues together, if every venue answered.</i>
+    <b>fn</b> of(venues: &amp;[Answer]) -&gt; Option&lt;<b>Self</b>&gt; {
+        <b>let</b> <b>mut</b> all = <b>Self</b>::default();
+        <b>for</b> venue <b>in</b> venues {
+            <b>let</b> [value, _margin, positions, cash] = (*venue)?;
+            all.value = all.value.wrapping_add(value);
+            all.positions = all.positions.wrapping_add(positions);
+            all.cash = all.cash.wrapping_add(cash);
+        }
+        Some(all)
+    }
+    <i>/// Whether the account holds these positions and no others.</i>
+    <i>///</i>
+    <i>/// The exchange counts in whole numbers: a size times a mark price is so</i>
+    <i>/// many millionths of a dollar, and an account's value less its cash is</i>
+    <i>/// the sum of them, to the last one. So the prices are the weights of a</i>
+    <i>/// checksum over the positions. Once anything was opened, closed or</i>
+    <i>/// liquidated it no longer comes out, however small that was. Several</i>
+    <i>/// changes could only make up for each other at the prices of one moment,</i>
+    <i>/// and the next look has others. Sums that pass the end of 64 bits pass it</i>
+    <i>/// alike on both sides.</i>
+    <i>///</i>
+    <i>/// Not seen is what leaves every size as it is: a position closed and</i>
+    <i>/// opened again, which has another entry price then, another leverage,</i>
+    <i>/// which moves its stop, and money paid in or out. The account's next</i>
+    <i>/// reading finds them, so a proven one still needs its turn.</i>
+    <b>fn</b> prove(&amp;<b>self</b>, held: &amp;[Held], mark: <b>impl</b> Fn(Market) -&gt; Option&lt;u64&gt;) -&gt; bool {
+        <b>let</b> (<b>mut</b> net, <b>mut</b> all) = (0_u64, 0_u64);
+        <b>for</b> position <b>in</b> held {
+            <b>let</b> Some(mark @ 1..) = mark(position.market) <b>else</b> {
+                <b>return</b> <b>false</b>;
+            };
+            net = net.wrapping_add(mark.wrapping_mul(position.size.cast_unsigned()));
+            all = all.wrapping_add(mark.wrapping_mul(position.size.unsigned_abs()));
+        }
+        <mark>net == <b>self</b>.value.wrapping_sub(<b>self</b>.cash) &amp;&amp; all == <b>self</b>.positions</mark>
+    }
+}</pre>
+<p class="file"><b>server-rust/src/sweep.rs</b> Asks about all accounts at once and gives back those that changed.</p>
+<pre tabindex="0"><i>/// Which of `accounts`, by their places among them, no longer hold what is</i>
+<i>/// remembered of them. At most `PAGE` are looked at with one request, all</i>
+<i>/// at the same moment. An account the chain could not say everything about</i>
+<i>/// is one of them: it is then read in full, like any other that changed.</i>
+<i>/// Only when that is so of every account has the chain said nothing. `now`</i>
+<i>/// is in seconds.</i>
+<b>pub</b> <b>async</b> <b>fn</b> changed(&amp;<b>self</b>, accounts: &amp;[Remembered], now: u64) -&gt; Result&lt;Vec&lt;usize&gt;&gt; {
+    <b>if</b> accounts.len() &gt; PAGE {
+        <b>return</b> Err(ExchangeError::Data);
+    }
+    <b>let</b> held = accounts.iter().flat_map(|one| &amp;one.held);
+    <b>let</b> markets: BTreeSet&lt;Market&gt; = held.map(|held| held.market).collect();
+    <b>let</b> <b>mut</b> questions: Vec&lt;_&gt; = markets.iter().copied().map(Question::Mark).collect();
+    <b>for</b> one <b>in</b> accounts {
+        questions.extend(VENUES.map(|venue| Question::Totals(venue, one.account)));
+    }
+    <mark><b>let</b> answers = <b>self</b>.ask(&amp;questions, now).<b>await</b>?;</mark>
+    <b>let</b> (marks, totals) = answers.split_at(markets.len());
+    <b>let</b> marks: BTreeMap&lt;_, _&gt; = markets.into_iter().zip(marks).collect();
+    <b>let</b> mark = |market| marks.get(&amp;market)?.map(|[mark, ..]| mark);
+    <b>let</b> (totals, _) = totals.as_chunks::&lt;{ VENUES.len() }&gt;();
+    <b>let</b> totals: Vec&lt;_&gt; = totals.iter().map(|venues| Totals::of(venues)).collect();
+    <b>if</b> !totals.is_empty() &amp;&amp; totals.iter().all(Option::is_none) {
+        <b>return</b> Err(ExchangeError::Data);
+    }
+    <b>let</b> proven = totals
+        .iter()
+        .zip(accounts)
+        .map(|(totals, one)| totals.is_some_and(|totals| totals.prove(&amp;one.held, mark)));
+    <b>let</b> places = proven.enumerate().filter(|(_, proven)| !proven);
+    Ok(places.map(|(place, _)| place).collect())
+}</pre>
+</details>
+<details>
+<summary>Graph and how it works</summary>
+<div class="how">
+<div class="figures">
+<figure>
+<svg viewBox="0 0 380 374" width="380" height="374" role="img" aria-label="The bot remembers what 800 accounts hold. It sends one request to the exchange’s own chain: a program of 130 bytes with its questions behind it. The chain runs it and answers all of them as of one moment. If an account’s value less its cash is the sum of size times price, to the last millionth of a dollar, its sizes are still right and it waits for its turn. If not, it goes before the ones that only wait.">
+<rect x="1" y="1" width="270" height="53" rx="4"/><text class="t" x="136" y="24">What 800 accounts held</text><text class="s" x="136" y="41">as the bot remembers it</text>
+<path d="M136 54V77m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="78" width="270" height="70" rx="4"/><text class="t" x="136" y="101">One request</text><text class="s" x="136" y="118">a 130-byte program</text><text class="s" x="136" y="135">and up to 2,131 questions</text>
+<path d="M136 148V171m-4-6 4 6 4-6"/>
+<rect x="1" y="172" width="270" height="53" rx="4"/><text class="t" x="136" y="195">The exchange’s own chain runs it</text><text class="s" x="136" y="212">every answer from the same moment</text>
+<path d="M136 225V248m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="249" width="270" height="53" rx="4"/><text class="t" x="136" y="272">Value − cash = Σ size × price?</text><text class="s" x="136" y="289">to a millionth of a dollar</text>
+<path d="M271 275H294m-6-4 6 4-6 4"/><text class="s l" x="301" y="279">yes: it waits</text>
+<path d="M136 302V335m-4-6 4 6 4-6"/><text class="s l" x="146" y="323">no</text>
+<rect x="1" y="336" width="270" height="36" rx="4"/><text class="t" x="136" y="359">It goes before those that wait</text>
+</svg>
+<figcaption>In blue: the code above.</figcaption>
+</figure>
+</div>
+<div>
+<p>The exchange limits how often one computer may ask. But it also runs a chain of its own, where anyone may run a small program that reads accounts. So the bot sends one along with its questions. It runs where the request is answered and is never stored there.</p>
+<p>The program is 130 bytes, written by hand in the machine’s own instructions. So building the bot takes no second compiler, and Rust checks that both jumps land where they should. 2,131 questions fit behind it. The answers come back as the reason why it failed (REVERT). What it gave back normally would be taken for a new contract, and that may have 24,576 bytes at most. The answers for 800 accounts are twice as long.</p>
+<p>The answers hold only prices and totals: what an account is worth, its cash, and its positions together. The exchange counts in whole numbers, so worth minus cash is exactly the sum of size times price. The bot works that sum out from the sizes it remembers. If it comes out to the last millionth of a dollar, they are still right.</p>
+<p>So the prices are the weights of a checksum: several changes can only cancel out at the prices of one moment, and the next look has others. What it can’t see is written above prove. That’s why every account keeps its turn to be read in full.</p>
+<p>Some companies sell a request for many accounts. This one is free, asks the exchange itself, and all its answers are from the same moment.</p>
+<p>Any system that hands out exact totals can be checked like this without reading the details.</p>
+</div>
+</div>
+</details>
+</section>
+
+<section id="batch">
+<h2>Gas-fair batch <small>Solidity and assembly · <a href="https://www.epsilon.exchange">Epsilon</a></small></h2>
+<dl><dt>Optimises</dt><dd>Asking many markets for their price with one request, even if some of them are broken.</dd><dt>Without it</dt><dd>The usual contract (a program on the network) for this is Multicall3. If one market burns all the gas (computing time) it gets, the whole request fails: 90 questions and not one answer.</dd><dt>With it</dt><dd>Every question gets a fair share of the gas. The greedy market fails alone, and the other 89 are answered.</dd></dl>
+<details>
+<summary>Code: the whole function <small>111 lines</small></summary>
+<p class="file"><b>contracts/GasFairBatch.sol</b> The whole function. One turn of the for loop is one call: its share of the gas (budget), the call, its answer. _reserve is what the contract keeps for the work still to come.</p>
+<pre tabindex="0"><i>/// @notice Calls every `calls[i]` with its own gas budget and returns one result per call, in order.</i>
+<i>/// @dev First pass: call i of n gets min(firstPassGas, spare / (n - i)), where spare is the gas left, less the</i>
+<i>///      64th the EVM withholds from any call, less the reserve (`_reserve`). Whatever the other calls do,</i>
+<i>///      spare / (n - i) never falls as i advances, so every call receives at least</i>
+<i>///      min(firstPassGas, spare / n as it stood before the first call).</i>
+<i>///</i>
+<i>///      A call that fails having used at least 15/16 of its budget is taken to have run out of gas: an</i>
+<i>///      out-of-gas up to four calls below it leaves at most 1 - (63/64)^4 &lt; 1/16 of the budget unspent.</i>
+<i>///      With `secondPassGas` nonzero such a call is retried once, after every call has had its first</i>
+<i>///      attempt, with min(secondPassGas, spare / retries left). A call the first pass could not give any</i>
+<i>///      gas to counts as out of gas.</i>
+<i>///</i>
+<i>///      `success` is false also when the return data is longer than `maxReturnBytes`; `returnData` is then</i>
+<i>///      its first `maxReturnBytes` bytes. Sub-calls are plain calls because v3 quoters are not view; they</i>
+<i>///      share state within the batch as they do in Multicall3.</i>
+<b>function</b> run(Call[] <b>calldata</b> calls, uint256 firstPassGas, uint256 secondPassGas, uint256 maxReturnBytes)
+    <b>external</b>
+    <b>returns</b> (Result[] <b>memory</b>)
+{
+    <b>if</b> (maxReturnBytes &gt; MAX_RETURN_BYTES) <b>revert</b> ReturnCapTooLarge();
+    uint256 n = calls.length;
+    uint256 input;
+    uint256 head;
+    <i>// The calldata is copied once, so the input of a sub-call costs nothing per attempt. The answer is built</i>
+    <i>// behind it in its ABI encoding: offset, length, n element offsets, then the elements. Memory is fresh,</i>
+    <i>// so every element offset starts at zero, which marks a call without an answer.</i>
+    <b>assembly</b> ("memory-safe") {
+        input := <b>mload</b>(0x40)
+        <b>calldatacopy</b>(input, 0, <b>calldatasize</b>())
+        <b>let</b> out := <b>add</b>(input, <b>and</b>(<b>add</b>(<b>calldatasize</b>(), 0x1f), <b>not</b>(0x1f)))
+        head := <b>add</b>(out, 0x40)
+        <b>let</b> tail := <b>add</b>(head, <b>shl</b>(5, n))
+        <i>// Pays for the element offsets now: the reserve takes memory to reach the free pointer already.</i>
+        <b>mstore</b>(<b>sub</b>(tail, 0x20), 0)
+        <b>mstore</b>(out, 0x20)
+        <b>mstore</b>(<b>add</b>(out, 0x20), n)
+        <b>mstore</b>(0x40, tail)
+    }
+
+    <b>unchecked</b> {
+        uint256 resultWords = 3 + (maxReturnBytes + 31) / 32;
+        <i>// `left` calls run in this pass, this one included; `heavy` calls wait for the second pass.</i>
+        uint256 left = n;
+        uint256 gasCap = firstPassGas;
+        uint256 retry = secondPassGas == 0 ? 0 : 1;
+        uint256 heavy;
+        <b>while</b> (<b>true</b>) {
+            <b>for</b> (uint256 i; i &lt; n; ++i) {
+                uint256 answered;
+                <b>assembly</b> ("memory-safe") {
+                    answered := <b>mload</b>(<b>add</b>(head, <b>shl</b>(5, i)))
+                }
+                <b>if</b> (answered != 0) <b>continue</b>;
+
+                Call <b>calldata</b> c = calls[i];
+                address target = c.target;
+                bytes <b>calldata</b> data = c.data;
+                uint256 budget;
+                {
+                    uint256 spare = gasleft();
+                    spare -= spare &gt;&gt; 6;
+                    <i>// Every call left may be attempted again when there is a second pass.</i>
+                    uint256 reserve =
+                        _reserve(n - i + retry * n, left * (1 + retry) + heavy, left + heavy, resultWords);
+                    <b>if</b> (spare &gt; reserve) {
+                        <mark>budget = (spare - reserve) / left;</mark>
+                        <mark><b>if</b> (budget &gt; gasCap) budget = gasCap;</mark>
+                    }
+                }
+                <b>assembly</b> ("memory-safe") {
+                    <b>let</b> ok := 0
+                    <b>let</b> size := 0
+                    <b>let</b> again := retry
+                    <b>if</b> budget {
+                        <b>let</b> before := <b>gas</b>()
+                        ok := <b>call</b>(budget, target, 0, <b>add</b>(input, data.offset), data.length, 0, 0)
+                        <mark>again := <b>and</b>(again, <b>lt</b>(ok, <b>iszero</b>(<b>lt</b>(<b>sub</b>(before, <b>gas</b>()), <b>sub</b>(budget, <b>shr</b>(4, budget))))))</mark>
+                        size := <b>returndatasize</b>()
+                        <b>if</b> <b>gt</b>(size, maxReturnBytes) {
+                            size := maxReturnBytes
+                            ok := 0
+                        }
+                    }
+                    switch again
+                    case 0 {
+                        <b>let</b> tail := <b>mload</b>(0x40)
+                        <b>mstore</b>(<b>add</b>(head, <b>shl</b>(5, i)), <b>sub</b>(tail, head))
+                        <b>mstore</b>(tail, ok)
+                        <b>mstore</b>(<b>add</b>(tail, 0x20), 0x40)
+                        <b>mstore</b>(<b>add</b>(tail, 0x40), size)
+                        <i>// Memory past the free pointer was never written, so the padding is zero.</i>
+                        <b>returndatacopy</b>(<b>add</b>(tail, 0x60), 0, size)
+                        <b>mstore</b>(0x40, <b>add</b>(<b>add</b>(tail, 0x60), <b>and</b>(<b>add</b>(size, 0x1f), <b>not</b>(0x1f))))
+                    }
+                    default { heavy := <b>add</b>(heavy, 1) }
+                }
+                --left;
+            }
+            <b>if</b> (heavy == 0) <b>break</b>;
+            <mark>left = heavy;</mark>
+            heavy = 0;
+            gasCap = secondPassGas;
+            retry = 0;
+        }
+    }
+
+    <b>assembly</b> ("memory-safe") {
+        <b>let</b> out := <b>sub</b>(head, 0x40)
+        <b>return</b>(out, <b>sub</b>(<b>mload</b>(0x40), out))
+    }
+}</pre>
+</details>
+<details>
+<summary>Graph and how it works</summary>
+<div class="how">
+<div class="figures">
+<figure>
+<svg viewBox="0 0 380 407" width="380" height="407" role="img" aria-label="90 questions share one supply of gas. Each call gets an equal share of what is left, with a cap on top. It runs, and what it leaves goes to the calls after it. After the last one, those that failed with less than a sixteenth of their share left are run once more, with more gas. In the end every question has its own answer, or its own failure.">
+<rect x="1" y="1" width="270" height="36" rx="4"/><text class="t" x="136" y="24">90 questions, one supply of gas</text>
+<path d="M136 37V60m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="61" width="270" height="53" rx="4"/><text class="t" x="136" y="84">An equal share of what is left</text><text class="s" x="136" y="101">with a cap on top</text>
+<path d="M136 114V137m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="138" width="270" height="53" rx="4"/><text class="t" x="136" y="161">One call runs</text><text class="s" x="136" y="178">what it leaves goes to the rest</text>
+<path d="M271 164H336V87H273m6-4-6 4 6 4"/><text class="s" x="303" y="122">next</text><text class="s" x="303" y="138">call</text>
+<path d="M136 191V214m-4-6 4 6 4-6"/><text class="s l" x="146" y="207">after the last one</text>
+<rect class="on" x="1" y="215" width="270" height="53" rx="4"/><text class="t" x="136" y="238">Which ones ran out of gas?</text><text class="s" x="136" y="255">less than 1/16 of the share left</text>
+<path d="M136 268V291m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="292" width="270" height="36" rx="4"/><text class="t" x="136" y="315">Those once more, with more gas</text>
+<path d="M136 328V351m-4-6 4 6 4-6"/>
+<rect x="1" y="352" width="270" height="53" rx="4"/><text class="t" x="136" y="375">Every question has its own answer</text><text class="s" x="136" y="392">or its own failure</text>
+</svg>
+<figcaption>In blue: the code above.</figcaption>
+</figure>
+</div>
+<div>
+<p>When one contract calls another, the network holds back a 64th of the gas. So a market that burns all it gets leaves a 64th for everyone after it. Multicall3 can live with a call that fails, but not with one that burns the gas. Only if it comes near the end does the rest still pass.</p>
+<p>Here a call gets an equal share of what is left, up to a cap. What it doesn’t use goes to the calls after it. So the share never gets smaller, whatever the markets do.</p>
+<p>The network doesn’t say why a call failed. But if less than a sixteenth of its gas is left, it has most likely run out. Such a call is tried once more, after all the others and with a higher cap. A market that simply said no isn’t asked again.</p>
+<p>Nothing is installed on the network. The contract travels with the request, and the server runs it as if it had always been there (a state override).</p>
+<p>Uniswap’s own batch contract sets a fixed limit for each call instead. One number then has to fit all: too low and heavy questions fail, too high and a few greedy markets use up everything. Here are both next to this one. 5 of the 90 questions are heavy, and the request has 50 million gas:</p>
+<table>
+<thead><tr><th>Greedy markets</th><th>0</th><th>1</th><th>10</th><th>30</th><th>60</th></tr></thead>
+<tbody>
+<tr><th>Could be answered</th><td>90</td><td>89</td><td>80</td><td>60</td><td>30</td></tr>
+<tr><th>Multicall3</th><td>90</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th>Fixed limit, 500,000</th><td>85</td><td>84</td><td>75</td><td>55</td><td>25</td></tr>
+<tr><th>Fixed limit, 2 million</th><td>90</td><td>89</td><td>80</td><td>0</td><td>0</td></tr>
+<tr class="own"><th>This one</th><td>90</td><td>89</td><td>80</td><td>55</td><td>25</td></tr>
+</tbody>
+</table>
+<p>It does as well as the better limit every time, and nobody has to choose one. The price: heavy calls run twice, here about a sixth more work. These are real price questions, asked on a copy of the real network (Base).</p>
+<p>Any batch in which one job can use up the time of all the others can be run like this.</p>
+</div>
+</div>
+</details>
+</section>
+
+<section id="solver">
+<h2>Split solver <small>Go · <a href="https://www.epsilon.exchange">Epsilon</a></small></h2>
+<dl><dt>Optimises</dt><dd>What a customer gets for a large exchange, after fees.</dd><dt>Without it</dt><dd>All of it goes to one market. The more you buy there, the worse the price.</dd><dt>With it</dt><dd>It is split over several markets, if each is worth its fee. With 14 markets there are 12,910 ways to choose up to 8 of them. In 75,000 simulated trades, the search found the best one 98.5% of the time. A miss cost 0.01% on average, and 0.114% at most. One search takes under 2 ms.</dd></dl>
+<details>
+<summary>Code: what a path is worth, and the search <small>73 lines</small></summary>
+<p class="file"><b>aggregation-go/internal/router/split.go</b> A leg is a market in use: x goes in, out comes out. lambda is the rate all legs have in common.</p>
+<pre tabindex="0"><i>// worth is what the route would lose without leg i: its surplus over the common</i>
+<i>// rate λ, and what its input costs the other legs, whose rates fall as they take</i>
+<i>// it. The first alone is too little, with two equal legs by half.</i>
+<b>func</b> (a *alloc) worth(i int) float64 {
+	surplus := a.out[i] - a.lambda*a.x[i]
+	<b>if</b> a.fall == <b>nil</b> {
+		<b>return</b> surplus
+	}
+	depth := 0.0 <i>// the input that lowers the other legs' common rate by one</i>
+	<b>for</b> j, x := <b>range</b> a.x {
+		<b>if</b> j != i &amp;&amp; x &gt; 0 {
+			depth += 1 / a.fall[j]
+		}
+	}
+	<mark><b>return</b> surplus + a.x[i]*a.x[i]/(2*depth)</mark>
+}</pre>
+<p class="file"><b>aggregation-go/internal/router/split.go</b> The search: two functions inside solveSplit. legCost is a leg’s fee, value what a split returns after fees.</p>
+<pre tabindex="0"><i>// without is the split's value once leg i is left out, split again in</i>
+<i>// coarser steps: close enough to rank the legs by.</i>
+without := <b>func</b>(eligible []bool, i int) float64 {
+	eligible[i] = <b>false</b>
+	b, ok := pb.solve(eligible, total, max(sp.steps/4, 2))
+	eligible[i] = <b>true</b>
+	<b>if</b> !ok {
+		<b>return</b> math.Inf(-1)
+	}
+	<b>return</b> value(b)
+}
+<i>// solvePruned splits over the eligible paths, drops the leg whose gas</i>
+<i>// outweighs its worth the most and splits again, until every leg pays.</i>
+<i>// Rates tell what a leg is worth only while no pool is shared: legs that</i>
+<i>// share one take over from each other, so there the split is made again</i>
+<i>// without the leg. The best split met on the way is returned, not the last.</i>
+solvePruned := <b>func</b>(eligible []bool) (alloc, bool) {
+	<b>var</b> best alloc
+	<b>var</b> kept []bool
+	<b>for</b> {
+		a, ok := pb.solve(eligible, total, sp.steps)
+		<b>if</b> !ok || a.legs &lt; 2 {
+			<b>break</b>
+		}
+		<b>if</b> a.legs &lt;= sp.maxSplits &amp;&amp; (best.legs == 0 || value(a) &gt; value(best)) {
+			best, kept = a, append([]bool(<b>nil</b>), eligible...)
+		}
+		<b>if</b> a.sharing &amp;&amp; pb.fewest(a, eligible) {
+			<b>continue</b> <i>// the same flow on fewer legs</i>
+		}
+		legs, pay := make([]int, 0, a.legs), <b>true</b>
+		gain := make([]float64, len(cs)) <i>// what dropping the leg adds</i>
+		<b>for</b> i, x := <b>range</b> a.x {
+			<b>if</b> x == 0 {
+				<b>continue</b>
+			}
+			legs = append(legs, i)
+			<b>if</b> a.sharing {
+				<mark>gain[i] = without(eligible, i) - value(a)</mark>
+				pay = pay &amp;&amp; gain[i] &lt;= 0
+			} <b>else</b> {
+				<mark>gain[i] = legCost(i) - a.worth(i)</mark>
+				pay = pay &amp;&amp; a.out[i]-a.lambda*x &gt;= legCost(i) <i>// worth its surplus at least</i>
+			}
+		}
+		<b>if</b> pay &amp;&amp; a.legs &lt;= sp.maxSplits {
+			<b>break</b> <i>// none can go</i>
+		}
+		sort.Slice(legs, <b>func</b>(p, q int) bool { <b>return</b> gain[legs[p]] &gt; gain[legs[q]] })
+		<i>// One at a time, or half the excess while above the cap.</i>
+		<b>for</b> _, i := <b>range</b> legs[:max(1, (a.legs-sp.maxSplits+1)/2)] {
+			eligible[i] = <b>false</b>
+		}
+	}
+	copy(eligible, kept)
+	<b>return</b> best, best.legs &gt; 1
+}</pre>
+</details>
+<details>
+<summary>Graph and how it works</summary>
+<div class="how">
+<div class="figures">
+<figure>
+<svg viewBox="0 0 380 322" width="380" height="322" role="img" aria-label="One large order is split over the paths: small slices, each to the best rate, then evened out to one rate if no two paths share a pool. If that is the best split so far, it is kept. If every path earns its fee, the search is done and the best split is used. If not, the path worth least after its fee is dropped and the order is split again.">
+<rect x="1" y="1" width="270" height="36" rx="4"/><text class="t" x="136" y="24">One large order</text>
+<path d="M136 37V60m-4-6 4 6 4-6"/>
+<rect x="1" y="61" width="270" height="70" rx="4"/><text class="t" x="136" y="84">Split it over the paths</text><text class="s" x="136" y="101">small slices, each to the best rate,</text><text class="s" x="136" y="118">evened out if they share no pool</text>
+<path d="M136 131V154m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="155" width="270" height="36" rx="4"/><text class="t" x="136" y="178">Best split so far? Keep it</text>
+<path d="M136 191V214m-4-6 4 6 4-6"/>
+<rect class="on" x="1" y="215" width="270" height="36" rx="4"/><text class="t" x="136" y="238">Does every path earn its fee?</text>
+<path d="M271 233H294m-6-4 6 4-6 4"/><text class="s l" x="301" y="237">yes: done</text>
+<path d="M136 251V284m-4-6 4 6 4-6"/><text class="s l" x="146" y="272">no</text>
+<rect class="on" x="1" y="285" width="270" height="36" rx="4"/><text class="t" x="136" y="308">Drop the one worth least after fees</text>
+<path d="M271 303H375V96H272m6-4-6 4 6 4"/>
+</svg>
+<figcaption>In blue: the code above.</figcaption>
+</figure>
+</div>
+<div>
+<p>The markets here are programs (pools): the more you buy from one, the worse its price gets. Each one in use also costs a fee for the network’s work (gas).</p>
+<p>The order is handed out in small slices, each to the path with the best rate at that moment. If no two paths share a pool, Newton’s method then brings them all to one rate. That much is known: at the best split all rates are equal.</p>
+<p>The hard part is the fee, because every path has to earn its own. worth estimates what the order would lose without a path, without splitting it again. That is what the path earns above the common rate, plus what it would cost to push its share onto the others: their rates fall as they take it. This second part is easy to forget. With two equal paths it is half of the answer.</p>
+<p>The path that earns the least after its fee is dropped, and the rest is split again. It stops late on purpose, by a harder test than worth: the best split on the way is kept, so a step too many costs nothing.</p>
+<p>Dropping one path at a time is quick, but it can miss a split that needs two changes at once. The test counts these misses. For simple pools the best split can be worked out exactly, so it tries every set of them and compares.</p>
+<p>Floats only choose the split. Every amount is then worked out again in exact integers, and the parts add up to the amount sold.</p>
+</div>
+</div>
+</details>
+</section>
+</body>
+</html>
