@@ -82,8 +82,8 @@ svg .dot { stroke: none; fill: var(--blue); }
 <p>Three backend problems I enjoyed solving</p>
 <ol>
 <li>I wrote a 130-byte EVM program so Astradia’s bot can <a href="#sweep">check 800 Hyperliquid accounts for position changes</a> in one request. The scan takes seconds instead of 4 minutes. <small>Rust and EVM assembly</small></li>
-<li>I gave each market a <a href="#batch">gas budget</a> so one failed quote couldn’t wipe out the whole batch. <small>Solidity and assembly</small></li>
-<li>My <a href="#solver">split solver</a> took under 2 ms per search and found the best route in 98.5% of simulations. <small>Go</small></li>
+<li>I built Epsilon’s <a href="#batch">batch contract</a> so each price request gets its own gas budget. When one of 90 calls ran out of gas, the other 89 still returned quotes. Multicall3 returned none. <small>Solidity and assembly</small></li>
+<li>My <a href="#solver">solver for Epsilon</a> works out how to split large swaps across pools to get the best price after gas. It found the best split in 98.5% of 75,000 simulated trades, averaging under 2 ms per search. <small>Go</small></li>
 </ol>
 </header>
 
