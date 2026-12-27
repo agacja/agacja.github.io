@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agacja: products built end to end</title>
-<meta name="description" content="agacja builds products end to end. Three pieces of backend code in Rust, Go and Solidity.">
+<title>Agacja: products built end to end</title>
+<meta name="description" content="Agacja builds products end to end. Three pieces of backend code in Rust, Go, and Solidity.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext x='3' y='13' font-family='monospace' font-size='17' font-weight='700' fill='%230b57d0'%3Ea%3C/text%3E%3C/svg%3E">
 <style>
 :root { color-scheme: light dark; --bg: #fff; --ink: #16181d; --soft: #5c6270; --line: #d9dce3; --code: #f5f6f8; --blue: #0b57d0; --wash: #eaf1fd; --mark: #fff1c2; --red: #c5221f; }
@@ -70,29 +70,29 @@ svg .dot { stroke: none; fill: var(--blue); }
 <body>
 <header>
 <div class="top">
-<h1>agacja</h1>
+<h1>Agacja</h1>
 <nav><a href="https://github.com/agacja">GitHub</a> <a href="https://x.com/Agacja2">X</a></nav>
 </div>
-<p>I build products end to end, and I’m all about optimising them: I find what makes them slow or expensive, and fix it.</p>
-<p>I’ve made other products too. Some are on my GitHub, some are private. These two are the ones I picked to show:</p>
+<p>I build products end to end. After they work, I look for what makes them slow or expensive, and I fix that.</p>
+<p>I have built other products too. Some are on GitHub and some are private. These two are the ones I want to show here:</p>
 <dl>
-<dt><a href="https://astradia.xyz">Astradia</a></dt><dd>A lifestyle app plus a live trading platform and execution bot. Rust, Go, PostgreSQL, Redis, React.</dd>
-<dt><a href="https://www.epsilon.exchange">Epsilon</a></dt><dd>Searches many markets for the best price when exchanging digital currencies. Go, PostgreSQL, Solidity.</dd>
+<dt><a href="https://astradia.xyz">Astradia</a></dt><dd>A lifestyle app, plus a live trading platform and an execution bot. Built with Rust, Go, PostgreSQL, Redis, and React.</dd>
+<dt><a href="https://www.epsilon.exchange">Epsilon</a></dt><dd>Finds the best price for a crypto swap by searching many markets. Built with Go, PostgreSQL, and Solidity.</dd>
 </dl>
-<p>And three pieces of their backend code, copied straight from the repos: whole functions, nothing cut out. The <mark>marked</mark> lines carry the idea.</p>
+<p>Below are three pieces of backend code from those products. Each one is a whole function copied from the repo. The <mark>marked</mark> lines are the parts that do the important work.</p>
 <ol>
-<li><a href="#sweep">Account sweep</a>: 800 accounts checked in about a second instead of 4 minutes <small>Rust and EVM assembly</small></li>
-<li><a href="#batch">Gas-fair batch</a>: one greedy market can’t cost all the others their answers <small>Solidity and assembly</small></li>
+<li><a href="#sweep">Account sweep</a>: checks 800 accounts in about a second instead of 4 minutes <small>Rust and EVM assembly</small></li>
+<li><a href="#batch">Gas-fair batch</a>: one expensive or broken market cannot take down the rest of the batch <small>Solidity and assembly</small></li>
 <li><a href="#solver">Split solver</a>: finds the best of 12,910 possible splits 98.5% of the time, in under 2 ms <small>Go</small></li>
 </ol>
 </header>
 
 <section id="sweep">
 <h2>Account sweep <small>Rust and EVM assembly · <a href="https://astradia.xyz">Astradia</a></small></h2>
-<dl><dt>Optimises</dt><dd>Finding out which of up to 800 trading accounts have changed.</dd><dt>Without it</dt><dd>The exchange’s own interface takes three requests to read one account. At its limit, 800 accounts take 4 minutes.</dd><dt>With it</dt><dd>One request for all of them, answered in about a second. Accounts that hold other positions than before are read before the rest. This runs in the live bot.</dd></dl>
+<dl><dt>Optimises</dt><dd>Checking which of up to 800 trading accounts have changed.</dd><dt>Without it</dt><dd>The exchange API needs three requests to read one account. At the rate limit, 800 accounts take 4 minutes.</dd><dt>With it</dt><dd>One request covers all 800 accounts and comes back in about a second. Accounts whose positions changed get a full read first. This runs in the live bot.</dd></dl>
 <details>
 <summary>Code: the assembly program and the Rust around it <small>126 lines</small></summary>
-<p class="file"><b>server-rust/src/sweep.rs</b> The program sent along with every request: 130 bytes of machine code, written by hand.</p>
+<p class="file"><b>server-rust/src/sweep.rs</b> The 130-byte program sent with every request. It was written by hand in EVM bytecode.</p>
 <pre tabindex="0"><i>/// A program for the chain's machine. Behind each line is the stack it leaves,</i>
 <i>/// the top last: `to` is where the next answer goes, `from` where the next</i>
 <i>/// question is.</i>
@@ -140,7 +140,7 @@ svg .dot { stroke: none; fill: var(--blue); }
 <b>const</b> DONE: u8 = 119;
 <b>const</b> _: () = assert!(PROGRAM[NEXT <b>as</b> usize] == op::JUMPDEST);
 <b>const</b> _: () = assert!(PROGRAM[DONE <b>as</b> usize] == op::JUMPDEST);</pre>
-<p class="file"><b>server-rust/src/sweep.rs</b> What the exchange says an account has, held against what the bot remembers.</p>
+<p class="file"><b>server-rust/src/sweep.rs</b> Compares the exchange totals for an account with the positions the bot already has stored.</p>
 <pre tabindex="0"><i>/// What an account has, in millionths of a dollar.</i>
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 <b>struct</b> Totals {
@@ -188,7 +188,7 @@ svg .dot { stroke: none; fill: var(--blue); }
         <mark>net == <b>self</b>.value.wrapping_sub(<b>self</b>.cash) &amp;&amp; all == <b>self</b>.positions</mark>
     }
 }</pre>
-<p class="file"><b>server-rust/src/sweep.rs</b> Asks about all accounts at once and gives back those that changed.</p>
+<p class="file"><b>server-rust/src/sweep.rs</b> Reads every account in one request and returns the ones that changed.</p>
 <pre tabindex="0"><i>/// Which of `accounts`, by their places among them, no longer hold what is</i>
 <i>/// remembered of them. At most `PAGE` are looked at with one request, all</i>
 <i>/// at the same moment. An account the chain could not say everything about</i>
@@ -227,7 +227,7 @@ svg .dot { stroke: none; fill: var(--blue); }
 <div class="how">
 <div class="figures">
 <figure>
-<svg viewBox="0 0 380 374" width="380" height="374" role="img" aria-label="The bot remembers what 800 accounts hold. It sends one request to the exchange’s own chain: a program of 130 bytes with its questions behind it. The chain runs it and answers all of them as of one moment. If an account’s value less its cash is the sum of size times price, to the last millionth of a dollar, its sizes are still right and it waits for its turn. If not, it goes before the ones that only wait.">
+<svg viewBox="0 0 380 374" width="380" height="374" role="img" aria-label="The bot stores what 800 accounts hold. It sends one request to the exchange chain: a 130-byte program plus the questions. The chain runs it and returns every answer from the same moment. If an account's value minus its cash equals the sum of size times price, down to a millionth of a dollar, the stored sizes are still correct and the account waits for a later full read. If the check fails, the account is read before the ones that wait.">
 <rect x="1" y="1" width="270" height="53" rx="4"/><text class="t" x="136" y="24">What 800 accounts held</text><text class="s" x="136" y="41">as the bot remembers it</text>
 <path d="M136 54V77m-4-6 4 6 4-6"/>
 <rect class="on" x="1" y="78" width="270" height="70" rx="4"/><text class="t" x="136" y="101">One request</text><text class="s" x="136" y="118">a 130-byte program</text><text class="s" x="136" y="135">and up to 2,131 questions</text>
@@ -243,12 +243,12 @@ svg .dot { stroke: none; fill: var(--blue); }
 </figure>
 </div>
 <div>
-<p>The exchange limits how often one computer may ask. But it also runs a chain of its own, where anyone may run a small program that reads accounts. So the bot sends one along with its questions. It runs where the request is answered and is never stored there.</p>
-<p>The program is 130 bytes, written by hand in the machine’s own instructions. So building the bot takes no second compiler, and Rust checks that both jumps land where they should. 2,131 questions fit behind it. The answers come back as the reason why it failed (REVERT). What it gave back normally would be taken for a new contract, and that may have 24,576 bytes at most. The answers for 800 accounts are twice as long.</p>
-<p>The answers hold only prices and totals: what an account is worth, its cash, and its positions together. The exchange counts in whole numbers, so worth minus cash is exactly the sum of size times price. The bot works that sum out from the sizes it remembers. If it comes out to the last millionth of a dollar, they are still right.</p>
-<p>So the prices are the weights of a checksum: several changes can only cancel out at the prices of one moment, and the next look has others. What it can’t see is written above prove. That’s why every account keeps its turn to be read in full.</p>
-<p>Some companies sell a request for many accounts. This one is free, asks the exchange itself, and all its answers are from the same moment.</p>
-<p>Any system that hands out exact totals can be checked like this without reading the details.</p>
+<p>The exchange rate-limits its public API. It also runs its own chain, and anyone can send a small program that reads account data on that chain. The bot attaches this program to one request. The node runs it while answering the request, then throws it away. Nothing is deployed.</p>
+<p>The program is 130 bytes of hand-written EVM bytecode. Because it is written as raw opcodes, the Rust build does not need a Solidity compiler, and two compile-time asserts check that the jump targets land on JUMPDEST. Up to 2,131 questions fit in the same request. The program returns its answers by reverting, because a normal return would be treated as the bytecode of a newly created contract, and that is capped at 24,576 bytes. The answers for 800 accounts are twice as long as that cap.</p>
+<p>Each answer is a set of totals: account value, cash, and the combined size of the positions. The exchange uses integer math, so value minus cash equals the sum of size times mark price, down to a millionth of a dollar. The bot recomputes that sum from the sizes it already has. If the two match exactly, the sizes have not changed.</p>
+<p>Mark prices act like checksum weights. Two different sets of position changes could cancel out only at one set of prices, and the next check uses new prices. The check cannot see some updates, such as a close and reopen at a new entry price, a leverage change, or a deposit or withdrawal. Those leave the sizes the same. That is why every account still gets a full read in turn.</p>
+<p>Paid APIs exist that batch account reads. This path is free, it queries the exchange directly, and every answer is from the same moment.</p>
+<p>The same check works for any system that returns exact totals. You can tell whether the underlying records changed without fetching every detail.</p>
 </div>
 </div>
 </details>
@@ -256,10 +256,10 @@ svg .dot { stroke: none; fill: var(--blue); }
 
 <section id="batch">
 <h2>Gas-fair batch <small>Solidity and assembly · <a href="https://www.epsilon.exchange">Epsilon</a></small></h2>
-<dl><dt>Optimises</dt><dd>Asking many markets for their price with one request, even if some of them are broken.</dd><dt>Without it</dt><dd>The usual contract (a program on the network) for this is Multicall3. If one market burns all the gas (computing time) it gets, the whole request fails: 90 questions and not one answer.</dd><dt>With it</dt><dd>Every question gets a fair share of the gas. The greedy market fails alone, and the other 89 are answered.</dd></dl>
+<dl><dt>Optimises</dt><dd>Fetching prices from many markets in one request, even when some of those markets fail.</dd><dt>Without it</dt><dd>The usual helper for this is Multicall3. If one market uses up all the gas it is given, the whole request fails. You can send 90 questions and get zero answers.</dd><dt>With it</dt><dd>Each question gets a fair share of the gas. A market that burns its share fails on its own, and the other 89 still return prices.</dd></dl>
 <details>
 <summary>Code: the whole function <small>111 lines</small></summary>
-<p class="file"><b>contracts/GasFairBatch.sol</b> The whole function. One turn of the for loop is one call: its share of the gas (budget), the call, its answer. _reserve is what the contract keeps for the work still to come.</p>
+<p class="file"><b>contracts/GasFairBatch.sol</b> The whole function. Each loop iteration is one call: compute its gas budget, make the call, store the result. _reserve is the gas kept back for the work still left to do.</p>
 <pre tabindex="0"><i>/// @notice Calls every `calls[i]` with its own gas budget and returns one result per call, in order.</i>
 <i>/// @dev First pass: call i of n gets min(firstPassGas, spare / (n - i)), where spare is the gas left, less the</i>
 <i>///      64th the EVM withholds from any call, less the reserve (`_reserve`). Whatever the other calls do,</i>
@@ -377,7 +377,7 @@ svg .dot { stroke: none; fill: var(--blue); }
 <div class="how">
 <div class="figures">
 <figure>
-<svg viewBox="0 0 380 407" width="380" height="407" role="img" aria-label="90 questions share one supply of gas. Each call gets an equal share of what is left, with a cap on top. It runs, and what it leaves goes to the calls after it. After the last one, those that failed with less than a sixteenth of their share left are run once more, with more gas. In the end every question has its own answer, or its own failure.">
+<svg viewBox="0 0 380 407" width="380" height="407" role="img" aria-label="90 questions share one gas budget. Each call gets an equal share of the remaining gas, up to a cap. After it runs, unused gas goes to the calls that follow. After the first pass, calls that failed with less than one sixteenth of their share left are run once more with more gas. Each question ends with its own answer or its own failure.">
 <rect x="1" y="1" width="270" height="36" rx="4"/><text class="t" x="136" y="24">90 questions, one supply of gas</text>
 <path d="M136 37V60m-4-6 4 6 4-6"/>
 <rect class="on" x="1" y="61" width="270" height="53" rx="4"/><text class="t" x="136" y="84">An equal share of what is left</text><text class="s" x="136" y="101">with a cap on top</text>
@@ -395,11 +395,11 @@ svg .dot { stroke: none; fill: var(--blue); }
 </figure>
 </div>
 <div>
-<p>When one contract calls another, the network holds back a 64th of the gas. So a market that burns all it gets leaves a 64th for everyone after it. Multicall3 can live with a call that fails, but not with one that burns the gas. Only if it comes near the end does the rest still pass.</p>
-<p>Here a call gets an equal share of what is left, up to a cap. What it doesn’t use goes to the calls after it. So the share never gets smaller, whatever the markets do.</p>
-<p>The network doesn’t say why a call failed. But if less than a sixteenth of its gas is left, it has most likely run out. Such a call is tried once more, after all the others and with a higher cap. A market that simply said no isn’t asked again.</p>
-<p>Nothing is installed on the network. The contract travels with the request, and the server runs it as if it had always been there (a state override).</p>
-<p>Uniswap’s own batch contract sets a fixed limit for each call instead. One number then has to fit all: too low and heavy questions fail, too high and a few greedy markets use up everything. Here are both next to this one. 5 of the 90 questions are heavy, and the request has 50 million gas:</p>
+<p>When a contract calls another contract, the EVM keeps 1/64 of the remaining gas for the caller. A market that burns its entire gas budget therefore leaves only that leftover 1/64 for every call after it. Multicall3 can continue after a call that reverts, but a call that runs out of gas leaves too little for the rest of the batch. Later calls succeed only if the expensive one is near the end.</p>
+<p>This contract gives each call an equal share of the gas still available, capped at firstPassGas. Unused gas stays available for later calls, so the share does not shrink as the batch runs, no matter how the markets behave.</p>
+<p>A failed call does not report whether it ran out of gas. If the call used at least 15/16 of its budget, the contract treats it as out of gas. Those calls get one retry after the first pass, with a higher cap. A call that reverted for another reason is not retried.</p>
+<p>The bytecode travels with the request. A state override makes the node run it as if the contract already existed at that address.</p>
+<p>Uniswap’s batch contract uses a fixed gas limit per call. One number has to work for every question: set it too low and the expensive quotes fail, set it too high and a few markets can drain the whole request. The table compares both approaches with this one. Five of the 90 questions are expensive, and the request has 50 million gas:</p>
 <table>
 <thead><tr><th>Greedy markets</th><th>0</th><th>1</th><th>10</th><th>30</th><th>60</th></tr></thead>
 <tbody>
@@ -410,8 +410,8 @@ svg .dot { stroke: none; fill: var(--blue); }
 <tr class="own"><th>This one</th><td>90</td><td>89</td><td>80</td><td>55</td><td>25</td></tr>
 </tbody>
 </table>
-<p>It does as well as the better limit every time, and nobody has to choose one. The price: heavy calls run twice, here about a sixth more work. These are real price questions, asked on a copy of the real network (Base).</p>
-<p>Any batch in which one job can use up the time of all the others can be run like this.</p>
+<p>This contract matches the better of the two fixed limits in every column, without anyone picking a limit up front. The cost is that expensive calls can run twice, which here is about a sixth more work. The numbers come from real price quotes on a fork of Base.</p>
+<p>The same pattern works for any batch where one job can consume the time budget of the rest.</p>
 </div>
 </div>
 </details>
@@ -419,10 +419,10 @@ svg .dot { stroke: none; fill: var(--blue); }
 
 <section id="solver">
 <h2>Split solver <small>Go · <a href="https://www.epsilon.exchange">Epsilon</a></small></h2>
-<dl><dt>Optimises</dt><dd>What a customer gets for a large exchange, after fees.</dd><dt>Without it</dt><dd>All of it goes to one market. The more you buy there, the worse the price.</dd><dt>With it</dt><dd>It is split over several markets, if each is worth its fee. With 14 markets there are 12,910 ways to choose up to 8 of them. In 75,000 simulated trades, the search found the best one 98.5% of the time. A miss cost 0.01% on average, and 0.114% at most. One search takes under 2 ms.</dd></dl>
+<dl><dt>Optimises</dt><dd>How much a customer receives on a large swap, after fees.</dd><dt>Without it</dt><dd>The whole order goes to one market. The more you buy from that market, the worse the price gets.</dd><dt>With it</dt><dd>The order is split across several markets, as long as each market is worth its fee. With 14 markets there are 12,910 ways to choose up to 8 of them. Across 75,000 simulated trades, the search found the best split 98.5% of the time. When it missed, the average cost was 0.01%, and the worst miss was 0.114%. One search takes under 2 ms.</dd></dl>
 <details>
 <summary>Code: what a path is worth, and the search <small>73 lines</small></summary>
-<p class="file"><b>aggregation-go/internal/router/split.go</b> A leg is a market in use: x goes in, out comes out. lambda is the rate all legs have in common.</p>
+<p class="file"><b>aggregation-go/internal/router/split.go</b> A leg is one market in the split. x is the input, out is the output, and lambda is the shared marginal rate.</p>
 <pre tabindex="0"><i>// worth is what the route would lose without leg i: its surplus over the common</i>
 <i>// rate λ, and what its input costs the other legs, whose rates fall as they take</i>
 <i>// it. The first alone is too little, with two equal legs by half.</i>
@@ -439,7 +439,7 @@ svg .dot { stroke: none; fill: var(--blue); }
 	}
 	<mark><b>return</b> surplus + a.x[i]*a.x[i]/(2*depth)</mark>
 }</pre>
-<p class="file"><b>aggregation-go/internal/router/split.go</b> The search: two functions inside solveSplit. legCost is a leg’s fee, value what a split returns after fees.</p>
+<p class="file"><b>aggregation-go/internal/router/split.go</b> The search, as two functions inside solveSplit. legCost is a leg’s fee. value is what a split returns after fees.</p>
 <pre tabindex="0"><i>// without is the split's value once leg i is left out, split again in</i>
 <i>// coarser steps: close enough to rank the legs by.</i>
 without := <b>func</b>(eligible []bool, i int) float64 {
@@ -503,7 +503,7 @@ solvePruned := <b>func</b>(eligible []bool) (alloc, bool) {
 <div class="how">
 <div class="figures">
 <figure>
-<svg viewBox="0 0 380 322" width="380" height="322" role="img" aria-label="One large order is split over the paths: small slices, each to the best rate, then evened out to one rate if no two paths share a pool. If that is the best split so far, it is kept. If every path earns its fee, the search is done and the best split is used. If not, the path worth least after its fee is dropped and the order is split again.">
+<svg viewBox="0 0 380 322" width="380" height="322" role="img" aria-label="One large order is split over the paths in small slices, each slice going to the best rate, then evened out to one rate if no two paths share a pool. If that is the best split so far, it is kept. If every path earns its fee, the search is done and the best split is used. Otherwise the path worth least after its fee is dropped and the order is split again.">
 <rect x="1" y="1" width="270" height="36" rx="4"/><text class="t" x="136" y="24">One large order</text>
 <path d="M136 37V60m-4-6 4 6 4-6"/>
 <rect x="1" y="61" width="270" height="70" rx="4"/><text class="t" x="136" y="84">Split it over the paths</text><text class="s" x="136" y="101">small slices, each to the best rate,</text><text class="s" x="136" y="118">evened out if they share no pool</text>
@@ -520,12 +520,12 @@ solvePruned := <b>func</b>(eligible []bool) (alloc, bool) {
 </figure>
 </div>
 <div>
-<p>The markets here are programs (pools): the more you buy from one, the worse its price gets. Each one in use also costs a fee for the network’s work (gas).</p>
-<p>The order is handed out in small slices, each to the path with the best rate at that moment. If no two paths share a pool, Newton’s method then brings them all to one rate. That much is known: at the best split all rates are equal.</p>
-<p>The hard part is the fee, because every path has to earn its own. worth estimates what the order would lose without a path, without splitting it again. That is what the path earns above the common rate, plus what it would cost to push its share onto the others: their rates fall as they take it. This second part is easy to forget. With two equal paths it is half of the answer.</p>
-<p>The path that earns the least after its fee is dropped, and the rest is split again. It stops late on purpose, by a harder test than worth: the best split on the way is kept, so a step too many costs nothing.</p>
-<p>Dropping one path at a time is quick, but it can miss a split that needs two changes at once. The test counts these misses. For simple pools the best split can be worked out exactly, so it tries every set of them and compares.</p>
-<p>Floats only choose the split. Every amount is then worked out again in exact integers, and the parts add up to the amount sold.</p>
+<p>Each market is a liquidity pool. Buying more from one pool moves the price against you. Using a pool also costs gas, which is paid as a fee on the swap.</p>
+<p>The solver first hands the order out in small slices, each slice going to the path with the best current rate. If no two paths share a pool, Newton’s method then adjusts the split until every path used has the same marginal rate. At the best split, those rates are equal.</p>
+<p>Fees make this harder, because each path has to cover its own gas. worth estimates how much the order would lose if a path were removed, without running the split again. It adds the path’s surplus over the common rate to the extra cost of moving that path’s input onto the others, whose rates get worse as they take more. Leaving out that second term undercounts the loss. With two equal paths, it is half of the total.</p>
+<p>The path with the worst return after its fee is dropped, and the remaining paths are split again. The search keeps going until a stricter check than worth says every remaining path pays for itself. Along the way it keeps the best split it has seen, so an extra drop does not throw away a better earlier result.</p>
+<p>Dropping one path at a time is fast, but it can miss a split that needs two changes at once. The evaluation counts those misses. For simple pools the best split can be computed exactly, so the test enumerates every combination and compares.</p>
+<p>Floating point is used only to choose the split. Every token amount is then recomputed with exact integer math, and the pieces add up to the amount being sold.</p>
 </div>
 </div>
 </details>
