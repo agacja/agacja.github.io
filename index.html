@@ -81,7 +81,7 @@ svg .dot { stroke: none; fill: var(--blue); }
 </dl>
 <p>Three backend problems I enjoyed solving</p>
 <ol>
-<li>I cut the time to <a href="#sweep">check 800 trading accounts</a> from 4 minutes to about a second. <small>Rust and EVM assembly</small></li>
+<li>I wrote a 130-byte EVM program so Astradia’s bot can <a href="#sweep">check 800 Hyperliquid accounts for position changes</a> in one request. The scan takes seconds instead of 4 minutes. <small>Rust and EVM assembly</small></li>
 <li>I gave each market a <a href="#batch">gas budget</a> so one failed quote couldn’t wipe out the whole batch. <small>Solidity and assembly</small></li>
 <li>My <a href="#solver">split solver</a> took under 2 ms per search and found the best route in 98.5% of simulations. <small>Go</small></li>
 </ol>
